@@ -1,0 +1,101 @@
+import "server-only";
+import { createClient, type Client } from "@libsql/client";
+
+// Cliente único (por processo) do Turso/libSQL.
+// Credenciais vêm de TURSO_DATABASE_URL e TURSO_AUTH_TOKEN (veja .env.example).
+let client: Client | undefined;
+
+export function getClient(): Client {
+  if (client) return client;
+
+  const url = process.env.TURSO_DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      "TURSO_DATABASE_URL não definida. Crie um arquivo .env.local com as credenciais do Turso (veja .env.example).",
+    );
+  }
+
+  client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
+  return client;
+}
+
+let schemaReady: Promise<void> | undefined;
+
+// Garante que o esquema exista (idempotente, roda uma vez por processo).
+export function ensureSchema(): Promise<void> {
+  schemaReady ??= initSchema();
+  return schemaReady;
+}
+
+async function initSchema(): Promise<void> {
+  await getClient().batch(
+    [
+      `CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        nome TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
+      `CREATE TABLE IF NOT EXISTS settings (
+        user_id TEXT PRIMARY KEY,
+        saldo_inicial REAL NOT NULL,
+        data_referencia TEXT NOT NULL,
+        font_size REAL NOT NULL,
+        limite_amarelo REAL NOT NULL,
+        dias_previsao INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS entries (
+        user_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        ord INTEGER NOT NULL,
+        descricao TEXT NOT NULL,
+        valor REAL NOT NULL,
+        tipo TEXT NOT NULL,
+        tag TEXT,
+        recorrencia TEXT NOT NULL,
+        caixinha_id TEXT,
+        sentido TEXT,
+        PRIMARY KEY (user_id, id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS tags (
+        user_id TEXT NOT NULL,
+        nome TEXT NOT NULL,
+        cor TEXT NOT NULL,
+        PRIMARY KEY (user_id, nome)
+      )`,
+      `CREATE TABLE IF NOT EXISTS caixinhas (
+        user_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        ord INTEGER NOT NULL,
+        nome TEXT NOT NULL,
+        meta REAL,
+        data_alvo TEXT,
+        PRIMARY KEY (user_id, id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS gastos_variaveis (
+        user_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        ord INTEGER NOT NULL,
+        descricao TEXT NOT NULL,
+        valor REAL NOT NULL,
+        tag TEXT,
+        PRIMARY KEY (user_id, id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS perfil (
+        user_id TEXT PRIMARY KEY,
+        nome TEXT NOT NULL,
+        bio TEXT,
+        objetivos TEXT,
+        avatar TEXT
+      )`,
+    ],
+    "write",
+  );
+}
