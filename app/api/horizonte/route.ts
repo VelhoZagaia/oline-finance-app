@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readDb } from "@/lib/db";
+import { UnauthorizedError } from "@/lib/errors";
 import { projectHorizonte, todayISO, previsaoDiaria } from "@/lib/calc";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ meses: mesesLabels, dias, matriz, diasPorMes, anoMes, hoje, limite });
   } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    }
     console.error("Erro ao buscar horizonte:", error);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });
   }

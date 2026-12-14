@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
-    "start": "next start -p 3000 -H 0.0.0.0"
+    "start": "next start -p 3000 -H 0.0.0.0",
+    "test:smoke": "node --experimental-strip-types --import ./scripts/register.mjs scripts/smoke.ts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "next": "^16.5.1",
     "react": "19.2.0",
     "react-dom": "19.2.0"

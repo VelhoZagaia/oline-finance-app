@@ -1,5 +1,5 @@
 // helpers de formatação e constantes em português brasileiro.
-// (Os dados mock foram substituídos pelo banco local em data/financas.json.)
+// (Os dados vêm do banco Turso; nada aqui acessa o banco.)
 
 export const brl = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

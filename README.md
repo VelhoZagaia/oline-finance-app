@@ -81,7 +81,37 @@ Toda exclusão usa o mesmo componente (`DeleteButton`): um ícone de lixeira cin
 - **Next.js 16** (App Router, Turbopack)
 - **React 19**
 - **TypeScript**
-- Banco local em JSON (`data/financas.json`), lido/escrito no servidor via Server Actions, com escrita atômica (`.tmp` + rename).
+- **Turso (libSQL)** como banco de dados online, acessado no servidor via `@libsql/client`.
+- **Login por conta** (e-mail + senha) com sessão em cookie httpOnly e dados isolados por usuário.
+
+## Login e contas
+
+- Cada pessoa cria a própria conta em `/login` (**criar agora**) e passa a ter um banco separado.
+- A senha é guardada com hash **scrypt** (sal aleatório); a sessão fica num cookie `httpOnly` e no banco (tabela `sessions`).
+- Todas as páginas e Server Actions exigem sessão válida; quem não está logado é redirecionado para `/login`.
+- A rota `/api/horizonte` responde **401** sem sessão.
+- **sair** fica na sidebar e no menu.
+
+## Banco de dados (Turso)
+
+O app **exige** as credenciais do Turso. Copie `.env.example` para `.env.local` e preencha:
+
+```bash
+TURSO_DATABASE_URL=libsql://SEU-BANCO-SEU-USUARIO.turso.io
+TURSO_AUTH_TOKEN=SEU-TOKEN-AQUI
+```
+
+Para obter os valores (com a CLI do Turso instalada e logada):
+
+```bash
+turso db create financas
+turso db show financas --url        # -> TURSO_DATABASE_URL
+turso db tokens create financas     # -> TURSO_AUTH_TOKEN
+```
+
+O esquema (tabelas `users`, `sessions`, `settings`, `entries`, `tags`, `caixinhas`, `gastos_variaveis`, `perfil`) é criado automaticamente no primeiro acesso. Uma conta nova já nasce com um conjunto inicial de lançamentos de exemplo.
+
+> Para testar sem Turso, dá para apontar `TURSO_DATABASE_URL` para um arquivo local: `TURSO_DATABASE_URL=file:./.turso-local.db`.
 
 ## Como rodar localmente
 
@@ -100,14 +130,19 @@ Pré-requisito: ter o **Node.js** instalado (https://nodejs.org). Se não estive
 # 1. Instale as dependências
 npm install
 
-# 2. Inicie o servidor de desenvolvimento
+# 2. Configure as credenciais do Turso (.env.local)
+cp .env.example .env.local   # depois edite com URL e token
+
+# 3. Inicie o servidor de desenvolvimento
 npm run dev
 
-# 3. Abra no navegador
+# 4. Abra no navegador e crie sua conta em /login
 http://localhost:3000
 ```
 
 O app roda na porta 3000 por padrão.
+
+> O app **não sobe** para uso real sem `TURSO_DATABASE_URL`. Para um teste rápido offline use `TURSO_DATABASE_URL=file:./.turso-local.db`. Há também um teste de fumaça do banco/autenticação: `npm run test:smoke` (com `TURSO_DATABASE_URL` apontando para um arquivo).
 
 ### Atualizar os ícones
 
@@ -117,18 +152,23 @@ Para trocar os ícones, coloque os novos arquivos `.webp` na pasta `icons/` e d�
 
 ```
 app/
-  saldos/          -> página de saldos mensais
-  horizonte/       -> página de projeção futura (slider 1-600 meses)
-  hoje/            -> resumo do dia
-  totais/          -> resumo do mês (indicadores, movimentações e previsão)
-  caixinhas/       -> caixinhas (aportes/resgates, metas e saldos)
-  tags/            -> lançamentos por tag
-  orcamento/       -> previsão de orçamento diário
-  menu/            -> menu (perfil, entradas, configurações)
-  configuracoes/   -> ajustes do app (fonte, limite, saldo inicial)
+  login/           -> entrada/cadastro (público)
+  (app)/           -> tudo daqui exige login (layout protegido)
+    saldos/        -> página de saldos mensais
+    horizonte/     -> página de projeção futura (slider 1-600 meses)
+    hoje/          -> resumo do dia
+    totais/        -> resumo do mês (indicadores, movimentações e previsão)
+    caixinhas/     -> caixinhas (aportes/resgates, metas e saldos)
+    tags/          -> lançamentos por tag
+    orcamento/     -> previsão de orçamento diário
+    menu/          -> menu (perfil, entradas, configurações)
+    configuracoes/ -> ajustes do app (fonte, limite, saldo inicial)
   api/horizonte/   -> API route que serve dados da projeção
+  layout.tsx       -> layout raiz
+proxy.ts           -> redirect otimista para /login sem cookie de sessão
 components/
-  Sidebar.tsx         -> navegação lateral retrátil
+  Sidebar.tsx         -> navegação lateral retrátil (inclui sair)
+  LoginForm.tsx       -> formulário de entrar/criar conta
   RangePicker.tsx     -> seletor de faixa de meses
   SaldosTable.tsx     -> tabela de saldos em blocos mensais (drawer de lançamentos)
   TotaisView.tsx      -> indicadores do mês, movimentações e drawer detalhado
@@ -144,11 +184,16 @@ components/
 lib/
   calc.ts          -> motor de cálculo (recorrências, ledger, caixinhas, projeção)
   actions.ts       -> Server Actions (lançamentos, caixinhas, tags, configurações...)
-  db.ts            -> leitura/escrita do banco JSON e migrações
+  turso.ts         -> cliente libSQL e criação do esquema
+  db.ts            -> leitura/escrita do banco Turso por usuário (monta o objeto DB)
+  auth.ts          -> contas, hash de senha, sessões (cookie + banco)
+  auth-actions.ts  -> Server Actions de login/cadastro/logout
+  dal.ts           -> requireUser/getUsuario (proteção das páginas)
+  errors.ts        -> UnauthorizedError
   data.ts          -> constantes e helpers (MESES, brl, etc.)
   types.ts         -> tipos TypeScript
-data/
-  financas.json    -> banco de dados local
+scripts/
+  smoke.ts         -> teste de fumaça (auth + isolamento por usuário)
 ```
 
 ## Licença

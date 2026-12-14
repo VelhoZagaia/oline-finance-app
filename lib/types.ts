@@ -1,4 +1,4 @@
-// Tipos de domínio do banco de dados local (data/financas.json).
+// Tipos de domínio do banco de dados (Turso/libSQL).
 // Este arquivo não importa nada de Node, então pode ser usado no client e no server.
 
 export type TipoLancamento = "entrada" | "saida" | "diario" | "economia" | "cartao";

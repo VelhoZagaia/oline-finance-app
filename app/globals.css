@@ -1691,3 +1691,63 @@ table.saldos th.th-split { padding: 0 !important; text-align: right; vertical-al
 .th-split-inner { display: flex; align-items: center; justify-content: space-between; min-height: 33px; }
 .th-icon-left { display: inline-flex; align-items: center; padding: 0 10px; }
 .th-label-right { flex: 1; min-width: 0; padding: 0 10px; text-align: right; white-space: nowrap; }
+
+/* ==================== LOGIN / AUTH ==================== */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-soft);
+  padding: 24px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.auth-logo { border-radius: 11px; object-fit: cover; margin-bottom: 14px; }
+.auth-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.auth-sub { color: var(--text-soft); font-size: 13px; margin: 6px 0 24px; }
+.auth-form { width: 100%; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.auth-field { display: flex; flex-direction: column; gap: 6px; }
+.auth-field span { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.auth-field input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-field input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-soft);
+}
+.auth-error {
+  color: var(--red);
+  background: var(--red-soft);
+  font-size: 12.5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.auth-submit { width: 100%; height: 42px; margin-top: 4px; }
+.auth-switch { font-size: 12.5px; color: var(--text-soft); text-align: center; }
+
+/* logout na sidebar: esconde o rótulo quando recolhida, como os demais itens */
+.sb-logout-form { width: 100%; }
+.sb-logout { color: var(--text-soft); }
+.sb-logout:hover { color: var(--red); background: var(--red-soft); }
+.sidebar.collapsed .sb-logout .nav-label { opacity: 0; pointer-events: none; }
+
+/* logout no menu */
+.menu-logout-btn { width: 100%; text-align: left; }

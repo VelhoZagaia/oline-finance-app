@@ -16,6 +16,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
+if not exist ".env.local" (
+  echo.
+  echo  Falta o arquivo .env.local com as credenciais do Turso.
+  echo  Copie .env.example para .env.local e preencha TURSO_DATABASE_URL e TURSO_AUTH_TOKEN.
+  echo.
+  pause
+  exit /b 1
+)
+
 if not exist "node_modules" (
   echo.
   echo  Primeira execucao: instalando dependencias...

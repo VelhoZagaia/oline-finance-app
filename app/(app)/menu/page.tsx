@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { readDb } from "@/lib/db";
+import { logout } from "@/lib/auth-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -44,10 +45,12 @@ export default async function MenuPage() {
               <span className="chev">›</span>
             </Link>
           ))}
-          <div className="menu-list-item danger">
-            <span>sair</span>
-            <span className="chev">›</span>
-          </div>
+          <form action={logout}>
+            <button type="submit" className="menu-list-item danger menu-logout-btn">
+              <span>sair</span>
+              <span className="chev">›</span>
+            </button>
+          </form>
         </div>
       </div>
     </div>

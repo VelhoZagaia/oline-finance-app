@@ -89,7 +89,7 @@ function NavIcon({ name, dia }: { name: string; dia?: number }) {
   }
 }
 
-export default function Sidebar() {
+export default function Sidebar({ onLogout }: { onLogout: () => Promise<void> }) {
   const pathname = usePathname();
   const { openAdd } = useAddModal();
   const [collapsed, setCollapsed] = useState(false);
@@ -163,6 +163,23 @@ export default function Sidebar() {
       </div>
 
       <div className="sb-footer">
+        <form action={onLogout} className="sb-logout-form">
+          <button
+            type="submit"
+            className="nav-item sb-logout"
+            title="sair"
+            aria-label="Sair da conta"
+          >
+            <span className="icon-slot">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+                <polyline points="10 17 5 12 10 7" />
+                <line x1="5" y1="12" x2="15" y2="12" />
+              </svg>
+            </span>
+            <span className="nav-label">sair</span>
+          </button>
+        </form>
         <button
           type="button"
           className="toggle-btn"
