@@ -73,7 +73,7 @@ export default function MobileAppBar() {
           <img src="/icons/economia.webp" width={32} height={32} alt="" style={{ objectFit: "contain" }} />
         </Link>
       ) : (
-        <Link href="/hoje" className="mab-btn" aria-label="ir para hoje" title="hoje">
+        <Link href="/saldos?hoje=1" className="mab-btn" aria-label="ir para hoje" title="hoje">
           <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="4" y="6" width="32" height="30" rx="5" fill="#EAEAEA" />
             <path d="M4 11C4 8.23858 6.23858 6 9 6H31C33.7614 6 36 8.23858 36 11V13.5H4V11Z" fill="#FF6B35" />

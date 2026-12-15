@@ -13,6 +13,15 @@ export interface Caixinha {
   nome: string;
   meta?: number; // valor-alvo (sempre positivo)
   dataAlvo?: string; // ISO yyyy-mm-dd
+  // saldo de partida para caixinhas que já existiam fora do sistema.
+  // Não vira lançamento: não afeta a coluna economias nem o caixa diário.
+  valorInicial?: number;
+  taxaMensal?: number; // % a.m. (0.5 = 0,5%)
+  taxaAnual?: number; // % a.a. equivalente
+  rendimentoInicio?: string; // "YYYY-MM": 1º mês a consolidar
+  // snapshot congelado dos rendimentos já consolidados/editados ("YYYY-MM" -> valor).
+  // A consolidação nunca sobrescreve um mês existente.
+  rendimentos?: Record<string, number>;
 }
 
 export type TipoRecorrencia = "unica" | "diaria" | "semanal" | "mensal" | "anual";

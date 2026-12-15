@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { readDb, writeDb } from "./db";
-import { occurrenceAt, scheduleIndex, saldoAtualCaixinha, shiftISO, todayISO } from "./calc";
+import { occurrenceAt, occurrencesOf, scheduleIndex, saldoAtualCaixinha, shiftISO, todayISO } from "./calc";
 import { corTag } from "./data";
 import type { Caixinha, DB, Entry, FimRecorrencia, GastoVariavel, Recorrencia, SentidoEconomia, TipoLancamento, TipoRecorrencia } from "./types";
 
@@ -412,7 +412,14 @@ export async function deleteTag(formData: FormData): Promise<void> {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function parseCaixinhaFields(formData: FormData): { nome: string; meta?: number; dataAlvo?: string } | null {
+function parseCaixinhaFields(formData: FormData): {
+  nome: string;
+  meta?: number;
+  dataAlvo?: string;
+  valorInicial?: number;
+  taxaMensal?: number;
+  taxaAnual?: number;
+} | null {
   const nome = String(formData.get("nome") ?? "").trim();
   if (!nome) return null;
   const metaRaw = String(formData.get("meta") ?? "").trim();
@@ -420,8 +427,22 @@ function parseCaixinhaFields(formData: FormData): { nome: string; meta?: number;
   if (meta !== undefined && (!Number.isFinite(meta) || meta <= 0)) return null;
   const dataAlvoRaw = String(formData.get("dataAlvo") ?? "").trim();
   if (dataAlvoRaw && !ISO_DATE.test(dataAlvoRaw)) return null;
-  return { nome, meta, dataAlvo: dataAlvoRaw || undefined };
+
+  // valor inicial e taxas são opcionais; vazio = ausente
+  const valorInicialRaw = String(formData.get("valorInicial") ?? "").trim();
+  const valorInicial = valorInicialRaw ? parseValor(valorInicialRaw) : undefined;
+  if (valorInicial !== undefined && (!Number.isFinite(valorInicial) || valorInicial < 0)) return null;
+  const taxaMensalRaw = String(formData.get("taxaMensal") ?? "").trim();
+  const taxaMensal = taxaMensalRaw ? parseValor(taxaMensalRaw) : undefined;
+  if (taxaMensal !== undefined && (!Number.isFinite(taxaMensal) || taxaMensal < 0)) return null;
+  const taxaAnualRaw = String(formData.get("taxaAnual") ?? "").trim();
+  const taxaAnual = taxaAnualRaw ? parseValor(taxaAnualRaw) : undefined;
+  if (taxaAnual !== undefined && (!Number.isFinite(taxaAnual) || taxaAnual < 0)) return null;
+
+  return { nome, meta, dataAlvo: dataAlvoRaw || undefined, valorInicial, taxaMensal, taxaAnual };
 }
+
+const mesAtual = () => todayISO().slice(0, 7);
 
 export async function createCaixinha(formData: FormData): Promise<void> {
   const fields = parseCaixinhaFields(formData);
@@ -430,8 +451,29 @@ export async function createCaixinha(formData: FormData): Promise<void> {
   const caixinha: Caixinha = {
     id: `cx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     ...fields,
+    // o primeiro rendimento só consolida no fechamento do mês de criação
+    rendimentoInicio: mesAtual(),
   };
   db.caixinhas.push(caixinha);
+  await writeDb(db);
+  revalidateAll();
+}
+
+// Ajuste manual do rendimento de um mês já fechado.
+export async function editarRendimento(formData: FormData): Promise<void> {
+  const id = String(formData.get("caixinhaId") ?? "").trim();
+  const mes = String(formData.get("mes") ?? "").trim();
+  if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return;
+  if (mes >= mesAtual()) return; // vigente/futuro: apenas projeção, sem edição
+
+  const valorRaw = String(formData.get("valor") ?? "").trim();
+  const valor = valorRaw ? parseValor(valorRaw) : 0;
+  if (!Number.isFinite(valor) || valor < 0) return;
+
+  const db = await readDb();
+  const cx = db.caixinhas.find((c) => c.id === id);
+  if (!cx) return;
+  cx.rendimentos = { ...(cx.rendimentos ?? {}), [mes]: Math.round(valor * 100) / 100 };
   await writeDb(db);
   revalidateAll();
 }
@@ -459,7 +501,15 @@ export async function deleteCaixinha(formData: FormData): Promise<void> {
 
   const hoje = todayISO();
   const ontem = shiftISO(hoje, -1);
-  const saldoAtual = saldoAtualCaixinha(db, id, hoje);
+  // só o que passou pelo caixa (aportes − resgates): valor inicial e rendimentos
+  // nunca foram debitados/creditados no fluxo diário, então não viram resgate.
+  let saldoAtual = 0;
+  for (const e of db.entries) {
+    if (e.tipo !== "economia" || e.caixinhaId !== id) continue;
+    for (const oc of occurrencesOf(e, "0000-01-01", hoje)) {
+      saldoAtual += oc.sentido === "resgate" ? -oc.valor : oc.valor;
+    }
+  }
 
   // corta recorrências futuras de aporte vinculadas à caixinha
   db.entries = db.entries.flatMap((e): Entry[] => {

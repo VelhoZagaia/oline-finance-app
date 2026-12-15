@@ -463,11 +463,49 @@ export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
 }
 
 // ---------------------------------------------------------------------------
-// Caixinhas: saldo líquido (aportes − resgates) de uma caixinha até `ateISO`.
+// Caixinhas: saldo (valor inicial + rendimentos consolidados + aportes − resgates).
 // ---------------------------------------------------------------------------
 
+const mesDe = (iso: string) => iso.slice(0, 7);
+
+// "YYYY-MM" do mês seguinte.
+export function proxMes(ym: string): string {
+  const [a, m] = ym.split("-").map(Number);
+  const total = a * 12 + m; // m é 1-12; +1 vira o próximo
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+const arredondar2 = (v: number) => Math.round(v * 100) / 100;
+
+// Fluxo líquido (aportes − resgates) de uma caixinha dentro de um mês "YYYY-MM".
+function fluxoLiquidoNoMes(db: DB, caixinhaId: string, ym: string): number {
+  const [a, m] = ym.split("-").map(Number);
+  const inicio = `${ym}-01`;
+  const fim = toISO(new Date(a, m, 0));
+  let fluxo = 0;
+  for (const entry of db.entries) {
+    if (entry.tipo !== "economia" || entry.caixinhaId !== caixinhaId) continue;
+    for (const oc of occurrencesOf(entry, inicio, fim)) {
+      fluxo += oc.sentido === "resgate" ? -oc.valor : oc.valor;
+    }
+  }
+  return fluxo;
+}
+
+// Soma dos rendimentos de uma caixinha com mês anterior a `ym` (exclusivo).
+function rendimentosAte(cx: DB["caixinhas"][number], ymExclusivo: string): number {
+  let total = 0;
+  for (const [mes, valor] of Object.entries(cx.rendimentos ?? {})) {
+    if (mes < ymExclusivo) total += valor;
+  }
+  return total;
+}
+
 export function saldoAtualCaixinha(db: DB, caixinhaId: string, ateISO: string): number {
-  let saldo = 0;
+  const cx = db.caixinhas.find((c) => c.id === caixinhaId);
+  // o rendimento do mês M só entra no saldo a partir de M+1 (quando consolida),
+  // então contam apenas os meses anteriores ao mês de `ateISO`.
+  let saldo = (cx?.valorInicial ?? 0) + (cx ? rendimentosAte(cx, mesDe(ateISO)) : 0);
   for (const entry of db.entries) {
     if (entry.tipo !== "economia" || entry.caixinhaId !== caixinhaId) continue;
     for (const oc of occurrencesOf(entry, "0000-01-01", ateISO)) {
@@ -475,4 +513,50 @@ export function saldoAtualCaixinha(db: DB, caixinhaId: string, ateISO: string): 
     }
   }
   return saldo;
+}
+
+// Consolida o rendimento dos meses já fechados: cada mês anterior ao atual ganha
+// um valor congelado em `rendimentos`. Meses já gravados (consolidados ou
+// editados à mão) nunca são sobrescritos, mesmo que a taxa mude depois.
+// Retorna true quando grava algo novo (o chamador deve persistir).
+export function consolidarRendimentos(db: DB, hojeISO_: string): boolean {
+  const mesAtual = mesDe(hojeISO_);
+  let alterou = false;
+
+  for (const cx of db.caixinhas) {
+    const taxa = cx.taxaMensal ?? 0;
+    if (!(taxa > 0)) continue;
+
+    // caixinha antiga sem âncora: não inventa histórico, começa a render no mês atual
+    if (!cx.rendimentoInicio) {
+      cx.rendimentoInicio = mesAtual;
+      alterou = true;
+      continue;
+    }
+
+    cx.rendimentos ??= {};
+
+    const inicio = cx.rendimentoInicio;
+
+    // saldo no fechamento do mês anterior ao início do rendimento
+    const [anoInicio, mesInicio] = inicio.split("-").map(Number);
+    const fimMesAnterior = toISO(new Date(anoInicio, mesInicio - 1, 0));
+    let saldo = (cx.valorInicial ?? 0) + rendimentosAte(cx, inicio);
+    for (const entry of db.entries) {
+      if (entry.tipo !== "economia" || entry.caixinhaId !== cx.id) continue;
+      for (const oc of occurrencesOf(entry, "0000-01-01", fimMesAnterior)) {
+        saldo += oc.sentido === "resgate" ? -oc.valor : oc.valor;
+      }
+    }
+
+    for (let m = inicio; m < mesAtual; m = proxMes(m)) {
+      if (cx.rendimentos[m] === undefined) {
+        cx.rendimentos[m] = arredondar2((saldo * taxa) / 100);
+        alterou = true;
+      }
+      saldo += cx.rendimentos[m] + fluxoLiquidoNoMes(db, cx.id, m);
+    }
+  }
+
+  return alterou;
 }

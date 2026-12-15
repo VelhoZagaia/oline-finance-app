@@ -14,7 +14,7 @@ const NAV = [
 ];
 
 const QUICK = [
-  { href: "/hoje", label: "ir pra hoje", icon: "hoje" },
+  { href: "/saldos?hoje=1", label: "ir pra hoje", icon: "hoje" },
   { href: "/horizonte", label: "horizonte", icon: "horizonte" },
 ];
 
@@ -99,8 +99,13 @@ export default function Sidebar({ onLogout }: { onLogout: () => Promise<void> })
     setDiaHoje(new Date().getDate());
   }, []);
 
+  // "ir pra hoje" é uma ação rápida (abre /saldos), não uma aba própria
   const ativo = (href: string) =>
-    href === "/menu" ? pathname.startsWith("/menu") : pathname === href;
+    href === "/menu"
+      ? pathname.startsWith("/menu")
+      : href.includes("?")
+        ? false
+        : pathname === href;
 
   return (
     <aside

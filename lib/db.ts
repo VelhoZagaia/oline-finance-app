@@ -2,6 +2,7 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import type { DB, Entry, Recorrencia } from "./types";
 import { TAGS, corTag } from "./data";
+import { consolidarRendimentos, todayISO } from "./calc";
 import { ensureSchema, getClient } from "./turso";
 import { usuarioDaSessao } from "./auth";
 import { UnauthorizedError } from "./errors";
@@ -159,6 +160,17 @@ export async function readDb(): Promise<DB> {
       const cx: DB["caixinhas"][number] = { id: String(row.id), nome: String(row.nome) };
       if (row.meta !== null && row.meta !== undefined) cx.meta = Number(row.meta);
       if (row.data_alvo) cx.dataAlvo = String(row.data_alvo);
+      if (row.valor_inicial !== null && row.valor_inicial !== undefined) cx.valorInicial = Number(row.valor_inicial);
+      if (row.taxa_mensal !== null && row.taxa_mensal !== undefined) cx.taxaMensal = Number(row.taxa_mensal);
+      if (row.taxa_anual !== null && row.taxa_anual !== undefined) cx.taxaAnual = Number(row.taxa_anual);
+      if (row.rendimento_inicio) cx.rendimentoInicio = String(row.rendimento_inicio);
+      if (row.rendimentos) {
+        try {
+          cx.rendimentos = JSON.parse(String(row.rendimentos)) as Record<string, number>;
+        } catch {
+          cx.rendimentos = {};
+        }
+      }
       return cx;
     }),
     gastosVariaveis: gastosRes.rows.map((r) => {
@@ -198,10 +210,15 @@ export async function readDb(): Promise<DB> {
       precisouPadrao = true;
     }
   }
+  let precisaGravar = false;
   if (precisouPadrao && !db.caixinhas.some((c) => c.id === "cx_padrao")) {
     db.caixinhas.push({ id: "cx_padrao", nome: "economias" });
-    await gravarDb(userId, db);
+    precisaGravar = true;
   }
+
+  // rendimento dos meses fechados vira valor congelado a cada leitura
+  if (consolidarRendimentos(db, todayISO())) precisaGravar = true;
+  if (precisaGravar) await gravarDb(userId, db);
 
   return db;
 }
@@ -269,8 +286,22 @@ async function gravarDb(userId: string, db: DB): Promise<void> {
 
   db.caixinhas.forEach((c, i) => {
     stmts.push({
-      sql: "INSERT INTO caixinhas (user_id, id, ord, nome, meta, data_alvo) VALUES (?, ?, ?, ?, ?, ?)",
-      args: [userId, c.id, i, c.nome, c.meta ?? null, c.dataAlvo ?? null],
+      sql: `INSERT INTO caixinhas
+              (user_id, id, ord, nome, meta, data_alvo, valor_inicial, taxa_mensal, taxa_anual, rendimento_inicio, rendimentos)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        userId,
+        c.id,
+        i,
+        c.nome,
+        c.meta ?? null,
+        c.dataAlvo ?? null,
+        c.valorInicial ?? null,
+        c.taxaMensal ?? null,
+        c.taxaAnual ?? null,
+        c.rendimentoInicio ?? null,
+        c.rendimentos && Object.keys(c.rendimentos).length > 0 ? JSON.stringify(c.rendimentos) : null,
+      ],
     });
   });
 

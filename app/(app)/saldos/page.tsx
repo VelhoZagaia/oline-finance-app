@@ -5,6 +5,7 @@ import type { TipoLancamento } from "@/lib/types";
 import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
 import MobileSaldos from "@/components/MobileSaldos";
 import RangePicker from "@/components/RangePicker";
+import ScrollHoje from "@/components/ScrollHoje";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ function toYMStr(a: AnoMes): string {
 export default async function SaldosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ de?: string; ate?: string }>;
+  searchParams: Promise<{ de?: string; ate?: string; hoje?: string }>;
 }) {
   const sp = await searchParams;
   const hoje = new Date();
@@ -91,6 +92,8 @@ export default async function SaldosPage({
 
   return (
     <div>
+      {sp.hoje === "1" && <ScrollHoje />}
+
       <div className="saldos-toolbar">
         <h1 className="page-title">saldos</h1>
         <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />

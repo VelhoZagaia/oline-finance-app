@@ -1054,6 +1054,56 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
 .cx-summary-card.highlight { background: var(--green-soft); border-color: #c5e8be; }
 .cx-summary-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
 .cx-summary-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cx-summary-clickable { cursor: pointer; font: inherit; color: inherit; width: 100%; transition: border-color 0.15s ease, background 0.15s ease; }
+.cx-summary-clickable:hover { border-color: var(--green-badge); background: var(--bg-soft); }
+.cx-summary-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* drawer de economias do mês */
+.cx-drawer-filtro { padding: 12px 20px 0; }
+.cx-filter-wrap { position: relative; display: inline-flex; }
+.cx-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.cx-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-filter-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-badge); flex-shrink: 0; }
+.cx-filter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  z-index: 45;
+}
+.cx-filter-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+}
+.cx-filter-opt.ativa { background: var(--bg-muted); font-weight: 700; }
+.cx-filter-check { color: var(--orange); font-weight: 700; }
+.cx-drawer-note { font-size: 12px; color: var(--text-muted); font-style: italic; }
 .cx-actions { display: flex; gap: 10px; }
 .cx-new-btn { align-self: flex-start; }
 .cx-grid {
@@ -1099,6 +1149,25 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
 .cx-values { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
 .cx-current { font-size: 19px; font-weight: 700; }
 .cx-target { font-size: 13px; color: var(--text-muted); }
+.cx-rendimento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-soft);
+  padding: 2px 0 6px;
+}
+.cx-rendimento strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.cx-rendimento-previsao { font-style: italic; }
+.cx-rendimento-previsao strong { color: var(--text-soft); }
+.cx-edit-rendimento {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+.cx-edit-rendimento:hover { background: var(--bg-muted); color: var(--text); }
 .cx-progress-track { width: 100%; height: 9px; background: var(--bg-muted); border-radius: 999px; overflow: hidden; }
 .cx-progress-fill { height: 100%; background: var(--green-badge); border-radius: 999px; }
 .cx-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

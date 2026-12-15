@@ -142,7 +142,7 @@ export default function MobileSaldos({
             const ehPrevisao = previsaoNoDia(r);
             const resgate = r.resgateEconomias > 0;
             return (
-              <div className="mob-row" key={r.iso}>
+              <div className="mob-row" key={r.iso} id={r.iso === hojeISO ? "dia-hoje" : undefined}>
                 <div className={`mob-day${r.iso === hojeISO ? " today" : ""}`}>{r.dia}</div>
                 <div className="mob-items">
                   {tiposVisiveis.map((t) => {

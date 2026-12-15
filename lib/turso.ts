@@ -77,6 +77,11 @@ async function initSchema(): Promise<void> {
         nome TEXT NOT NULL,
         meta REAL,
         data_alvo TEXT,
+        valor_inicial REAL,
+        taxa_mensal REAL,
+        taxa_anual REAL,
+        rendimento_inicio TEXT,
+        rendimentos TEXT,
         PRIMARY KEY (user_id, id)
       )`,
       `CREATE TABLE IF NOT EXISTS gastos_variaveis (
@@ -98,4 +103,23 @@ async function initSchema(): Promise<void> {
     ],
     "write",
   );
+
+  // Bancos criados antes das colunas de rendimento: CREATE TABLE IF NOT EXISTS
+  // não altera tabelas existentes, então adiciona as colunas que faltarem.
+  const info = await getClient().execute("PRAGMA table_info(caixinhas)");
+  const cols = new Set(info.rows.map((r) => String((r as Record<string, unknown>).name)));
+  const novas: [string, string][] = [
+    ["valor_inicial", "REAL"],
+    ["taxa_mensal", "REAL"],
+    ["taxa_anual", "REAL"],
+    ["rendimento_inicio", "TEXT"],
+    ["rendimentos", "TEXT"],
+  ];
+  const faltando = novas.filter(([c]) => !cols.has(c));
+  if (faltando.length > 0) {
+    await getClient().batch(
+      faltando.map(([c, t]) => `ALTER TABLE caixinhas ADD COLUMN ${c} ${t}`),
+      "write",
+    );
+  }
 }

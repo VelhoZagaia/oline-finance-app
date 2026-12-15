@@ -136,7 +136,7 @@ function BlocoMes({
           </thead>
           <tbody>
             {grupo.rows.map((r) => (
-              <tr key={r.iso}>
+              <tr key={r.iso} id={r.iso === hojeISO ? "dia-hoje" : undefined}>
                 <td className={`day-cell${r.iso === hojeISO ? " today" : ""}`}>{r.dia}</td>
                 {COLUNAS.map((c) => {
                   const valor = r[c.campo];
