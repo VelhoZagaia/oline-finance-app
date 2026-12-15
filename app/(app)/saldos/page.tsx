@@ -3,6 +3,7 @@ import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO, previsaoDiaria
 import { brl, MESES, MESES_FULL } from "@/lib/data";
 import type { TipoLancamento } from "@/lib/types";
 import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
+import MobileSaldos from "@/components/MobileSaldos";
 import RangePicker from "@/components/RangePicker";
 
 export const dynamic = "force-dynamic";
@@ -95,16 +96,28 @@ export default async function SaldosPage({
         <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />
       </div>
 
-      <SaldosTable
-        grupos={grupos}
-        detalhes={detalhes}
-        limite={db.settings.limiteAmarelo}
-        previsaoDiaria={previsao}
-        hojeISO={todayISO()}
-      />
+      <div className="pc-only">
+        <SaldosTable
+          grupos={grupos}
+          detalhes={detalhes}
+          limite={db.settings.limiteAmarelo}
+          previsaoDiaria={previsao}
+          hojeISO={todayISO()}
+        />
+      </div>
 
-      <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} 
+      <div className="mobile-saldos-wrap">
+        <MobileSaldos
+          grupo={grupos[grupos.length - 1]}
+          detalhes={detalhes}
+          limite={db.settings.limiteAmarelo}
+          previsaoDiaria={previsao}
+          hojeISO={todayISO()}
+        />
+      </div>
+
+      <p className="muted saldos-hint" style={{ marginTop: 16, fontSize: 12 }}>
+        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia}
       </p>
     </div>
   );

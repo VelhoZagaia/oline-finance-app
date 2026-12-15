@@ -21,6 +21,9 @@ Thumbs.db
 # configurações locais de ferramentas
 .claude/
 
+# mockups locais de referência
+/moldal de exemplo mobile/
+
 # bancos libSQL locais e resíduos de teste
 /.turso-*.db
 /.turso-*.db-*

@@ -26,6 +26,14 @@ export default function HorizontePage() {
   const [rascunho, setRascunho] = useState(MESES_AHEAD_PADRAO);
 
   useEffect(() => {
+    // no celular o quadro fica apertado com muitas colunas: começa em 3 meses
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches) {
+      setMesesAhead(3);
+      setRascunho(3);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function carregar() {

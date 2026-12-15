@@ -1751,3 +1751,373 @@ table.saldos th.th-split { padding: 0 !important; text-align: right; vertical-al
 
 /* logout no menu */
 .menu-logout-btn { width: 100%; text-align: left; }
+
+/* ============================================================
+   MOBILE (<= 768px) — o layout de PC acima é o padrão.
+   Nada aqui afeta telas maiores que 768px.
+   ============================================================ */
+
+/* componentes mobile ficam montados, mas invisíveis no PC */
+.mobile-nav,
+.mobile-appbar,
+.mobile-saldos-wrap,
+.menu-caixinhas-mobile,
+.mobile-topbar-slot { display: none; }
+
+@media (max-width: 768px) {
+  /* estrutura: sem sidebar, conteúdo ocupa a largura toda */
+  .app { display: block; min-height: calc(100dvh - 62px); }
+  .sidebar { display: none; }
+  .zoom-wrap { padding-left: 0; padding-right: 0; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .pc-only { display: none; }
+  .mobile-saldos-wrap { display: block; }
+  .menu-caixinhas-mobile { display: flex; }
+
+  /* ---------- barra inferior de abas ---------- */
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: stretch;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(72px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+    border-top: 1px solid #eaeaea;
+    z-index: 70;
+    user-select: none;
+  }
+  .mnav-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding-top: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #222;
+    text-transform: lowercase;
+  }
+  .mnav-indicator {
+    position: absolute;
+    top: 0;
+    left: 22%;
+    right: 22%;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: transparent;
+  }
+  .mnav-tab.active { color: #ff6d00; font-weight: 700; }
+  .mnav-tab.active .mnav-indicator { background: #ff6d00; }
+  .mnav-center { position: relative; display: flex; align-items: center; justify-content: center; }
+  .mnav-add {
+    position: absolute;
+    top: -16px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #242424;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .mnav-add:active { transform: scale(0.95); }
+
+  /* ---------- barra superior (sticky) ---------- */
+  .mobile-topbar-slot { display: block; position: sticky; top: 0; z-index: 60; }
+  .mobile-appbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 62px;
+    padding: 0 12px;
+    background: #fff;
+    border-bottom: 1px solid #efefef;
+  }
+  .mab-btn {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mab-month { display: flex; align-items: center; gap: 2px; }
+  .mab-arrow {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #222;
+  }
+  .mab-arrow:active { background: var(--bg-muted); }
+  .mab-month-label {
+    min-width: 96px;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 700;
+    text-transform: capitalize;
+    white-space: nowrap;
+  }
+
+  /* barras do PC escondidas (a MobileAppBar assume o seletor de mês) */
+  .saldos-toolbar,
+  .totais-topbar,
+  .tags-topbar { display: none; }
+
+  /* títulos e espaçamentos gerais */
+  .page-title { font-size: 24px; margin: 18px 18px 14px; letter-spacing: -0.02em; }
+  .saldos-hint { margin: 12px 18px 0 !important; }
+  .today-wrap,
+  .menu-wrap { max-width: none; padding: 0 16px; }
+  .entry-form { max-width: none; margin: 0 16px; }
+  .form-field input,
+  .form-field select { font-size: 16px; }
+
+  /* ---------- saldos mobile (ledger do dia) ---------- */
+  .mob-month { width: 100%; }
+
+  /* cabeçalho de colunas: dia | filtro | saldos */
+  .mob-cols-head {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 38%;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  .mob-cols-label { font-size: 13px; font-weight: 600; color: #787878; }
+  /* mesmos paddings das células: dia centralizado, itens a partir de 10px, saldo à direita em 12px */
+  .mob-cols-label:first-child { text-align: center; }
+  .mob-cols-saldos { text-align: right; padding-right: 12px; }
+
+  /* pílula de filtro + dropdown de múltipla escolha */
+  .mob-filter-wrap { position: relative; display: flex; min-width: 0; padding-left: 10px; }
+  .mob-filter-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid #dcdcdc;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e1e1e;
+  }
+  .mob-filter-pill:active { transform: scale(0.98); }
+  .mob-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mob-filter-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+    z-index: 55;
+  }
+  .mob-filter-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #4a4a4a;
+    text-align: left;
+  }
+  .mob-filter-opt.ativa { background: #f6f6f6; font-weight: 700; color: #1e1e1e; }
+  .mob-filter-opt:active { background: #f0f0f0; }
+  .mob-filter-dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; }
+  .mob-filter-check { margin-left: auto; color: #ff6d00; font-weight: 700; }
+
+  .mob-ledger { display: flex; flex-direction: column; }
+  .mob-row {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 38%;
+    align-items: stretch;
+    min-height: 46px;
+    border-bottom: 1px solid #f1f1f1;
+  }
+  .mob-day {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 9px;
+    background: #f7f7f7;
+    color: #333;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .mob-day.today { background: #202124; color: #fff; }
+  /* ícone padrão do projeto (mesmo comportamento das células do PC) */
+  .mob-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mob-icon:active { transform: scale(0.92); }
+  .mob-icon img { display: block; }
+  /* valor zero no PC: ícone cinza e valor cinza */
+  .mob-icon.empty img { filter: grayscale(1); opacity: 0.5; }
+  .mob-icon.resgate img { filter: grayscale(1) brightness(0.9) sepia(1) saturate(9) hue-rotate(-18deg); }
+
+  /* itens empilhados: ícone à esquerda, valor à direita na mesma linha */
+  .mob-items { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .mob-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-bottom: 1px solid #f3f3f3;
+  }
+  .mob-item:last-child { border-bottom: none; }
+  .mob-item-val {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #1e1e1e;
+    text-align: right;
+  }
+  .mob-item-val.zero { color: #bfc1c3; font-weight: 400; }
+  .mob-item-val.previsto { font-weight: 400; }
+  .mob-item-val.resgate { color: var(--red); }
+
+  .mob-saldo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-top: 9px;
+    padding-right: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #1a1d1f;
+  }
+  .mob-saldo.pos { background: #91d47d; }
+  .mob-saldo.pos-low { background: var(--yellow-soft); }
+  .mob-saldo.neg { background: var(--red-soft); }
+  .mob-saldo.num { background: var(--bg-muted); color: var(--text-muted); }
+
+  /* ---------- totais ---------- */
+  .totais-page { padding-bottom: 8px; }
+  .totais-container { max-width: none; padding: 18px 16px 40px; gap: 26px; }
+  .totais-cards { grid-template-columns: 1fr; gap: 0; }
+  .totais-card {
+    min-height: 0;
+    border: none;
+    border-bottom: 1px solid var(--border-soft);
+    border-radius: 0;
+    padding: 16px 18px;
+  }
+  .totais-card:last-child { border-bottom: none; }
+  .totais-card-value { font-size: 28px; }
+
+  /* ---------- tags ---------- */
+  .tags-container { max-width: none; padding: 16px 16px 40px; }
+  .tags-filter-input { font-size: 16px; }
+
+  /* ---------- caixinhas ---------- */
+  .cx-container { padding: 16px 16px 48px; }
+  .cx-summary-grid { grid-template-columns: 1fr 1fr; }
+  .cx-grid { grid-template-columns: 1fr; }
+  .cx-actions { flex-wrap: wrap; }
+
+  /* ---------- horizonte (rolagem horizontal) ---------- */
+  .zoom-wrap:has(.horizonte-wrapper) { padding-bottom: 0; }
+  .horizonte-wrapper { height: calc(100dvh / var(--zoom, 1) - 72px - env(safe-area-inset-bottom)); }
+  .hz-header-pinned { padding: 12px 14px; }
+  .horizonte-wrapper .page-title { font-size: 18px; }
+  .hz-month { min-width: 112px; top: 57px; padding: 9px 6px; }
+  .hz-day { width: 34px; font-size: 12px; }
+  .hz-value { padding-right: 8px; font-size: 12px; }
+
+  /* ---------- drawer acima da barra inferior ---------- */
+  .drawer-backdrop { z-index: 89; }
+  .drawer {
+    width: calc(100vw / var(--zoom, 1));
+    max-width: calc(100vw / var(--zoom, 1));
+    height: calc(100dvh / var(--zoom, 1));
+    z-index: 90;
+  }
+  .drawer-list { padding: 14px 16px calc(88px + env(safe-area-inset-bottom)); }
+
+  /* chips de filtro no topo do drawer (espelham o filtro da tabela) */
+  .drawer-filtros {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .drawer-filtro-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid #dcdcdc;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4a4a4a;
+  }
+  .drawer-filtro-chip.ativa { background: #242424; border-color: #242424; color: #fff; }
+  .drawer-filtro-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ---------- modal vira bottom-sheet ---------- */
+  .modal-backdrop { align-items: flex-end; padding: 0; z-index: 100; }
+  .modal {
+    max-width: none;
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 101;
+  }
+  .modal-header { padding: 20px 22px 16px; }
+  .modal-body { padding: 10px 22px 24px; }
+  .modal-input,
+  .modal-select,
+  .modal-date { font-size: 16px; }
+
+  /* ---------- login ---------- */
+  .auth-page { padding: 16px; }
+  .auth-card { max-width: none; padding: 28px 22px; }
+  .auth-field input { font-size: 16px; }
+
+  /* inputs com 16px em todas as telas (evita zoom automático no iOS) */
+  .range-field input,
+  .range-field select,
+  .hz-months-input { font-size: 16px; }
+}
