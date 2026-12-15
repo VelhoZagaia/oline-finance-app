@@ -6,6 +6,7 @@ import type { Recorrencia, SentidoEconomia, TipoLancamento } from "@/lib/types";
 import TipoIcon from "./TipoIcon";
 import { useAddModal } from "./AddModalProvider";
 import DeleteButton from "./DeleteButton";
+import { TIPOS_FILTRO, alternarTipo, todosTipos } from "./tiposFiltro";
 
 export interface CardData {
   id: string;
@@ -42,16 +43,21 @@ export default function LaunchDrawer({
   previsao,
   valorPrevisao,
   onFechar,
+  filtro,
+  onFiltroChange,
 }: {
   aberto: boolean;
   iso: string;
-  tipo: TipoLancamento;
+  tipo?: TipoLancamento;
   tipoRotulo: string;
   total: number;
   cards: CardData[];
   previsao: boolean;
   valorPrevisao: number;
   onFechar: () => void;
+  // presentes só no mobile: mesmo estado do filtro da tabela
+  filtro?: TipoLancamento[];
+  onFiltroChange?: (f: TipoLancamento[]) => void;
 }) {
   const { openAdd } = useAddModal();
 
@@ -63,13 +69,13 @@ export default function LaunchDrawer({
           <div>
             <div className="drawer-title">{iso.split("-").reverse().join("/")}</div>
             <div className="drawer-sub">
-              {tipoRotulo} · {previsao && cards.length === 0 ? brl(valorPrevisao) : brl(total)}
+              {tipoRotulo} · {brl(previsao ? total + valorPrevisao : total)}
             </div>
           </div>
           <div className="drawer-head-actions">
             <button
               className="btn-add"
-              onClick={() => openAdd({ iso, tipo })}
+              onClick={() => openAdd(tipo ? { iso, tipo } : { iso })}
               aria-label="adicionar lançamento"
               title="adicionar lançamento"
             >
@@ -79,8 +85,35 @@ export default function LaunchDrawer({
           </div>
         </div>
 
+        {onFiltroChange && filtro && (
+          <div className="drawer-filtros" role="group" aria-label="filtrar lançamentos">
+            <button
+              type="button"
+              className={`drawer-filtro-chip${todosTipos(filtro) ? " ativa" : ""}`}
+              onClick={() => onFiltroChange([])}
+            >
+              todos
+            </button>
+            {TIPOS_FILTRO.map((t) => {
+              const ativa = !todosTipos(filtro) && filtro.includes(t.tipo);
+              return (
+                <button
+                  key={t.tipo}
+                  type="button"
+                  className={`drawer-filtro-chip${ativa ? " ativa" : ""}`}
+                  aria-pressed={ativa}
+                  onClick={() => onFiltroChange(alternarTipo(filtro, t.tipo))}
+                >
+                  <span className="drawer-filtro-dot" style={{ background: t.cor }} />
+                  {t.rotulo}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="drawer-list">
-          {previsao && cards.length === 0 && <PrevisaoCard valor={valorPrevisao} />}
+          {previsao && <PrevisaoCard valor={valorPrevisao} />}
           {cards.length === 0 && !previsao && (
             <p className="muted">sem movimentações por aqui. toque no + para adicionar.</p>
           )}
