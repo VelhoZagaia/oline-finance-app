@@ -21,5 +21,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Protege páginas; ignora assets, ícones e rotas internas do Next.
-  matcher: ["/((?!_next/static|_next/image|icons|favicon.ico|.*\\.webp$|.*\\.png$|.*\\.ico$|api).*)"],
+  matcher: ["/((?!_next/static|_next/image|icons|favicon.ico|manifest\\.webmanifest|.*\\.webp$|.*\\.png$|.*\\.ico$|api).*)"],
 };

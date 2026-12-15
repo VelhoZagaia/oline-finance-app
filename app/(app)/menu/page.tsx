@@ -39,6 +39,10 @@ export default async function MenuPage() {
         </div>
 
         <div className="menu-list">
+          <Link className="menu-list-item menu-caixinhas-mobile" href="/caixinhas">
+            <span>caixinhas</span>
+            <span className="chev">›</span>
+          </Link>
           {ITEMS.map((i) => (
             <Link className="menu-list-item" key={i.label} href={i.href}>
               <span>{i.label}</span>
