@@ -44,22 +44,14 @@ export default async function CaixinhasPage({
     const rendimentoGravado = c.rendimentos?.[mesSel];
     const taxa = c.taxaMensal ?? 0;
     const temTaxa = taxa > 0 && mesSel >= (c.rendimentoInicio ?? mesSel);
-    // meses entre o mês corrente e o selecionado (0 = corrente, >0 = futuro)
-    const [anoCor, mesCor0] = mesCorrente.split("-").map(Number);
-    const mesesAdiante = Math.max(0, ano * 12 + mes0 - (anoCor * 12 + (mesCor0 - 1)));
-    // base da projeção = saldo no fechamento do mês anterior ao corrente
-    // (já inclui o rendimento daquele mês, creditado na virada)
-    const mesAntCor = mesCor0 === 1 ? 12 : mesCor0 - 1;
-    const anoAntCor = mesCor0 === 1 ? anoCor - 1 : anoCor;
-    const fimMesAnteriorCorrente = toISO(new Date(anoAntCor, mesAntCor, 0));
-    const saldoBaseProjecao =
-      saldoAtualCaixinha(db, c.id, fimMesAnteriorCorrente) +
-      (c.rendimentos?.[`${anoAntCor}-${String(mesAntCor).padStart(2, "0")}`] ?? 0);
-    // juros sobre juros: saldo composto por `mesesAdiante` meses × taxa do mês.
-    // no mês vigente, proporcional aos dias corridos já transcorridos.
-    const fator = Math.pow(1 + taxa / 100, mesesAdiante);
+    // base da projeção = saldo exibido até o mês selecionado (valor inicial,
+    // aportes/resgates e rendimentos já consolidados). Os rendimentos projetados
+    // de meses futuros não entram no saldo, então a previsão é simplesmente
+    // taxa × saldo mostrado. No mês vigente vale o saldo até hoje, proporcional
+    // aos dias corridos já transcorridos.
+    const baseProjecaoISO = mesSel === mesCorrente ? hojeISO : fimISO;
     const rendimentoProjetado = temTaxa
-      ? Math.round(saldoBaseProjecao * fator * (taxa / 100) * proporcaoDias * 100) / 100
+      ? Math.round(saldoAtualCaixinha(db, c.id, baseProjecaoISO) * (taxa / 100) * proporcaoDias * 100) / 100
       : 0;
     // consolidado (mês fechado) > "pode render" (vigente) > projeção (futuro)
     const rendimentoStatus: "consolidado" | "vigente" | "futuro" | null =
