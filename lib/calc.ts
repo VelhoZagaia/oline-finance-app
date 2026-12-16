@@ -463,7 +463,7 @@ export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
 }
 
 // ---------------------------------------------------------------------------
-// Caixinhas: saldo (valor inicial + rendimentos consolidados + aportes − resgates).
+// Caixinhas: saldo (valor inicial + rendimentos manuais + aportes − resgates).
 // ---------------------------------------------------------------------------
 
 const mesDe = (iso: string) => iso.slice(0, 7);
@@ -477,21 +477,6 @@ export function proxMes(ym: string): string {
 
 const arredondar2 = (v: number) => Math.round(v * 100) / 100;
 
-// Fluxo líquido (aportes − resgates) de uma caixinha dentro de um mês "YYYY-MM".
-function fluxoLiquidoNoMes(db: DB, caixinhaId: string, ym: string): number {
-  const [a, m] = ym.split("-").map(Number);
-  const inicio = `${ym}-01`;
-  const fim = toISO(new Date(a, m, 0));
-  let fluxo = 0;
-  for (const entry of db.entries) {
-    if (entry.tipo !== "economia" || entry.caixinhaId !== caixinhaId) continue;
-    for (const oc of occurrencesOf(entry, inicio, fim)) {
-      fluxo += oc.sentido === "resgate" ? -oc.valor : oc.valor;
-    }
-  }
-  return fluxo;
-}
-
 // Soma dos rendimentos de uma caixinha com mês anterior a `ym` (exclusivo).
 function rendimentosAte(cx: DB["caixinhas"][number], ymExclusivo: string): number {
   let total = 0;
@@ -503,7 +488,7 @@ function rendimentosAte(cx: DB["caixinhas"][number], ymExclusivo: string): numbe
 
 export function saldoAtualCaixinha(db: DB, caixinhaId: string, ateISO: string): number {
   const cx = db.caixinhas.find((c) => c.id === caixinhaId);
-  // o rendimento do mês M só entra no saldo a partir de M+1 (quando consolida),
+  // o rendimento manual do mês M só entra no saldo a partir de M+1,
   // então contam apenas os meses anteriores ao mês de `ateISO`.
   let saldo = (cx?.valorInicial ?? 0) + (cx ? rendimentosAte(cx, mesDe(ateISO)) : 0);
   for (const entry of db.entries) {
@@ -515,48 +500,95 @@ export function saldoAtualCaixinha(db: DB, caixinhaId: string, ateISO: string): 
   return saldo;
 }
 
-// Consolida o rendimento dos meses já fechados: cada mês anterior ao atual ganha
-// um valor congelado em `rendimentos`. Meses já gravados (consolidados ou
-// editados à mão) nunca são sobrescritos, mesmo que a taxa mude depois.
-// Retorna true quando grava algo novo (o chamador deve persistir).
-export function consolidarRendimentos(db: DB, hojeISO_: string): boolean {
-  const mesAtual = mesDe(hojeISO_);
-  let alterou = false;
+// Montante da caixinha no último dia do mês "YYYY-MM": valor inicial +
+// rendimentos manuais dos meses anteriores + aportes − resgates até o fim do mês.
+// Não inclui rendimento do próprio mês (nem projeções).
+function montanteFimMes(db: DB, cx: DB["caixinhas"][number], ym: string): number {
+  const [a, m] = ym.split("-").map(Number);
+  return saldoAtualCaixinha(db, cx.id, toISO(new Date(a, m, 0)));
+}
 
-  for (const cx of db.caixinhas) {
-    const taxa = cx.taxaMensal ?? 0;
-    if (!(taxa > 0)) continue;
+export type StatusRendimento = "manual" | "pendente" | "vigente" | "futuro" | null;
 
-    // caixinha antiga sem âncora: não inventa histórico, começa a render no mês atual
-    if (!cx.rendimentoInicio) {
-      cx.rendimentoInicio = mesAtual;
-      alterou = true;
-      continue;
-    }
+// Projeção de um mês futuro com juros sobre juros:
+// r_m = (montante_m + rendimentos_projetados_anteriores) × taxa.
+// A semente é o rendimento do mês anterior ao início da cadeia: se o mês
+// vigente fecha o período, vale o mês inteiro (montante × taxa), pois não há
+// input manual para ele.
+function projecaoFutura(
+  db: DB,
+  cx: DB["caixinhas"][number],
+  mesSel: string,
+  mesCorrente: string,
+  taxa: number,
+  inicio: string,
+): { rendimento: number; creditos: number } {
+  const base = inicio > mesCorrente ? inicio : mesCorrente;
+  // rendimentos já creditados antes de mesSel (entram no saldo exibido)
+  let creditos =
+    base === mesCorrente ? arredondar2((montanteFimMes(db, cx, mesCorrente) * taxa) / 100) : 0;
+  const primeiro = base === mesCorrente ? proxMes(mesCorrente) : base;
+  for (let m = primeiro; m < mesSel; m = proxMes(m)) {
+    creditos = arredondar2(creditos + arredondar2(((montanteFimMes(db, cx, m) + creditos) * taxa) / 100));
+  }
+  const rendimento = arredondar2(((montanteFimMes(db, cx, mesSel) + creditos) * taxa) / 100);
+  return { rendimento, creditos };
+}
 
-    cx.rendimentos ??= {};
+// Rendimento do mês selecionado, dividido por janela temporal:
+// - mês passado: só o input manual (ou "pendente" quando não informado);
+// - mês vigente: projeção proporcional aos dias decorridos;
+// - meses futuros: juros sobre juros, encadeados mês a mês.
+export function rendimentoDoMes(
+  db: DB,
+  cx: DB["caixinhas"][number],
+  mesSel: string,
+  hojeISO_: string,
+): { valor: number; status: StatusRendimento } {
+  const mesCorrente = mesDe(hojeISO_);
+  const taxa = cx.taxaMensal ?? 0;
 
-    const inicio = cx.rendimentoInicio;
-
-    // saldo no fechamento do mês anterior ao início do rendimento
-    const [anoInicio, mesInicio] = inicio.split("-").map(Number);
-    const fimMesAnterior = toISO(new Date(anoInicio, mesInicio - 1, 0));
-    let saldo = (cx.valorInicial ?? 0) + rendimentosAte(cx, inicio);
-    for (const entry of db.entries) {
-      if (entry.tipo !== "economia" || entry.caixinhaId !== cx.id) continue;
-      for (const oc of occurrencesOf(entry, "0000-01-01", fimMesAnterior)) {
-        saldo += oc.sentido === "resgate" ? -oc.valor : oc.valor;
-      }
-    }
-
-    for (let m = inicio; m < mesAtual; m = proxMes(m)) {
-      if (cx.rendimentos[m] === undefined) {
-        cx.rendimentos[m] = arredondar2((saldo * taxa) / 100);
-        alterou = true;
-      }
-      saldo += cx.rendimentos[m] + fluxoLiquidoNoMes(db, cx.id, m);
-    }
+  if (mesSel < mesCorrente) {
+    const manual = cx.rendimentos?.[mesSel];
+    return manual !== undefined && manual !== null
+      ? { valor: manual, status: "manual" }
+      : { valor: 0, status: "pendente" };
   }
 
-  return alterou;
+  // caixinha antiga sem âncora: projeta a partir do mês corrente, sem inventar
+  // histórico de meses passados.
+  const inicio = cx.rendimentoInicio ?? mesCorrente;
+  if (!(taxa > 0) || mesSel < inicio) return { valor: 0, status: null };
+
+  if (mesSel === mesCorrente) {
+    // mês vigente: saldo de hoje × taxa × (dias decorridos ÷ dias do mês)
+    const [ano, mes1] = mesCorrente.split("-").map(Number);
+    const diasNoMes = new Date(ano, mes1, 0).getDate();
+    const diaHoje = Math.min(Number(hojeISO_.slice(8, 10)), diasNoMes);
+    const saldoHoje = saldoAtualCaixinha(db, cx.id, hojeISO_);
+    return { valor: arredondar2(saldoHoje * (taxa / 100) * (diaHoje / diasNoMes)), status: "vigente" };
+  }
+
+  return { valor: projecaoFutura(db, cx, mesSel, mesCorrente, taxa, inicio).rendimento, status: "futuro" };
+}
+
+// Saldo exibido do mês: montante (valor inicial + manuais + aportes/resgates)
+// mais os rendimentos já creditados. Nos meses passados/vigente, os manuais já
+// entram em `saldoAtualCaixinha` (o rendimento do mês M agrega ao mês M+1);
+// nos meses futuros entram os rendimentos projetados encadeados.
+export function saldoExibicaoMes(
+  db: DB,
+  cx: DB["caixinhas"][number],
+  mesSel: string,
+  hojeISO_: string,
+): number {
+  const mesCorrente = mesDe(hojeISO_);
+  const montante = montanteFimMes(db, cx, mesSel);
+  if (mesSel <= mesCorrente) return arredondar2(montante);
+
+  const taxa = cx.taxaMensal ?? 0;
+  const inicio = cx.rendimentoInicio ?? mesCorrente;
+  if (!(taxa > 0) || mesSel < inicio) return arredondar2(montante);
+
+  return arredondar2(montante + projecaoFutura(db, cx, mesSel, mesCorrente, taxa, inicio).creditos);
 }

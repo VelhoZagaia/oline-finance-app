@@ -1161,6 +1161,8 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
 .cx-rendimento strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .cx-rendimento-previsao { font-style: italic; }
 .cx-rendimento-previsao strong { color: var(--text-soft); }
+.cx-rendimento-pendente { font-style: italic; }
+.cx-rendimento-pendente span { color: var(--yellow-text, var(--text-muted)); }
 .cx-edit-rendimento {
   display: inline-flex;
   padding: 4px;

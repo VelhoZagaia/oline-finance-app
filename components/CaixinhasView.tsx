@@ -21,8 +21,8 @@ export interface CaixinhaCard {
   saldoNoMes: number; // líquido até o fim do mês selecionado (exibição)
   netNoMes: number;
   aporteRecorrente: number;
-  rendimentoMes: number; // rendimento do mês selecionado (gravado ou projetado)
-  rendimentoStatus: "consolidado" | "vigente" | "futuro" | null;
+  rendimentoMes: number; // rendimento do mês selecionado (manual ou projetado)
+  rendimentoStatus: "manual" | "pendente" | "vigente" | "futuro" | null;
   rendimentoEditavel: boolean;
 }
 
@@ -175,7 +175,7 @@ export default function CaixinhasView({
                   <div className="cx-meta">valor inicial: {brl(c.valorInicial ?? 0)}</div>
                 )}
 
-                {c.rendimentoStatus === "consolidado" && (
+                {c.rendimentoStatus === "manual" && (
                   <div className="cx-rendimento">
                     <span>
                       Em {mesLabel} rendeu <strong>{brl(c.rendimentoMes)}</strong>
@@ -194,6 +194,24 @@ export default function CaixinhasView({
                         </svg>
                       </button>
                     )}
+                  </div>
+                )}
+
+                {c.rendimentoStatus === "pendente" && (
+                  <div className="cx-rendimento cx-rendimento-pendente">
+                    <span>informe o rendimento real de {mesLabel}</span>
+                    <button
+                      type="button"
+                      className="cx-edit-rendimento"
+                      onClick={() => setEditRend(c)}
+                      aria-label="informar rendimento do mês"
+                      title="informar rendimento do mês"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
                   </div>
                 )}
 
@@ -613,7 +631,7 @@ function RendimentoFormModal({
           <input type="hidden" name="caixinhaId" value={caixinha.id} />
           <input type="hidden" name="mes" value={mes} />
           <p className="muted" style={{ marginBottom: 12 }}>
-            {caixinha.nome} · ajuste o valor creditado neste mês. os meses anteriores ficam congelados.
+            {caixinha.nome} · rendimento real do mês (nunca sobrescrito automaticamente). deixe em branco para manter sem informar.
           </p>
           <div className="modal-row">
             <div className="modal-row-left">
@@ -624,7 +642,9 @@ function RendimentoFormModal({
                 className="modal-input"
                 placeholder="rendimento do mês"
                 inputMode="decimal"
-                defaultValue={brlPlain(caixinha.rendimentoMes)}
+                defaultValue={
+                  caixinha.rendimentoStatus === "manual" ? brlPlain(caixinha.rendimentoMes) : ""
+                }
                 autoFocus
               />
             </div>

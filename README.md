@@ -61,6 +61,11 @@ Controle dedicado de **aportes** (guardar) e **resgates** (tirar) por caixinha, 
 - Ações por card: **+ guardar**, **⇄ resgatar** (abrem o modal padrão de adicionar já com tipo `economia`, caixinha e sentido preenchidos), **editar** e **lixeira**.
 - **Toda economia pertence a uma caixinha** (`Entry.caixinhaId`). Lançamentos antigos sem vínculo são migrados para a caixinha padrão "economias".
 - **Resgate nunca maior que o saldo disponível** — validado no cliente (modal padrão) e no servidor.
+- **Rendimento por janela temporal** (caixinhas com taxa mensal):
+  - **Mês passado**: sem cálculo automático; o campo é só para **input manual** do rendimento real (nunca sobrescrito). Se não preenchido, fica **"pendente"** e editável a qualquer momento. Um valor manual entra no saldo do mês seguinte.
+  - **Mês vigente**: apenas **projeção** proporcional — `saldo_hoje × taxa × (dias decorridos ÷ dias do mês)`; não entra no saldo exibido.
+  - **Meses futuros**: apenas **projeção** com **juros sobre juros**, encadeada mês a mês: `rendimento_m = (montante_m + rendimento_anterior) × taxa` (partindo do manual do último mês fechado; se nulo, `montante × taxa`).
+  - Qualquer mudança de input manual, montante ou taxa recalcula apenas as projeções (elas são derivadas em leitura, não gravadas).
 - **Excluir uma caixinha com saldo** lança automaticamente um resgate **"resgate total"** com o saldo no dia, criando histórico no fluxo; aportes recorrentes vinculados param de gerar ocorrências futuras.
 
 ### 7. Exclusão com confirmação (lixeira)

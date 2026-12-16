@@ -1,5 +1,12 @@
 import { readDb } from "@/lib/db";
-import { occurrencesOf, saldoAtualCaixinha, todayISO, toISO } from "@/lib/calc";
+import {
+  occurrencesOf,
+  rendimentoDoMes,
+  saldoAtualCaixinha,
+  saldoExibicaoMes,
+  todayISO,
+  toISO,
+} from "@/lib/calc";
 import { MESES_FULL } from "@/lib/data";
 import CaixinhasView, { type CaixinhaCard } from "@/components/CaixinhasView";
 import type { CardData } from "@/components/LaunchDrawer";
@@ -30,51 +37,19 @@ export default async function CaixinhasPage({
   const fimISO = toISO(new Date(ano, mes0 + 1, 0));
 
   const mesSel = `${ano}-${String(mes0 + 1).padStart(2, "0")}`;
-  const mesCorrente = hojeISO.slice(0, 7);
-  const diasNoMes = new Date(ano, mes0 + 1, 0).getDate();
-  const diaHoje = Number(hojeISO.slice(8, 10));
-  // no mês vigente o rendimento é proporcional aos dias corridos
-  const proporcaoDias = mesSel === mesCorrente ? Math.min(diaHoje, diasNoMes) / diasNoMes : 1;
 
   const cards: CaixinhaCard[] = db.caixinhas.map((c) => {
     const saldoAtual = saldoAtualCaixinha(db, c.id, hojeISO);
     // saldo acumulado até o fim do mês selecionado: cada mês mostra o efeito
     // das ocorrências recorrentes (aportes/resgates) daquele período.
-    // mais o rendimento do próprio mês: ele é creditado no fechamento.
-    const rendimentoGravado = c.rendimentos?.[mesSel];
-    const taxa = c.taxaMensal ?? 0;
-    const temTaxa = taxa > 0 && mesSel >= (c.rendimentoInicio ?? mesSel);
-    // base da projeção = saldo exibido até o mês selecionado (valor inicial,
-    // aportes/resgates e rendimentos já consolidados). Os rendimentos projetados
-    // de meses futuros não entram no saldo, então a previsão é simplesmente
-    // taxa × saldo mostrado. No mês vigente vale o saldo até hoje, proporcional
-    // aos dias corridos já transcorridos.
-    const baseProjecaoISO = mesSel === mesCorrente ? hojeISO : fimISO;
-    const rendimentoProjetado = temTaxa
-      ? Math.round(saldoAtualCaixinha(db, c.id, baseProjecaoISO) * (taxa / 100) * proporcaoDias * 100) / 100
-      : 0;
-    // consolidado (mês fechado) > "pode render" (vigente) > projeção (futuro)
-    const rendimentoStatus: "consolidado" | "vigente" | "futuro" | null =
-      mesSel < mesCorrente && rendimentoGravado !== undefined
-        ? "consolidado"
-        : temTaxa && mesSel === mesCorrente
-          ? "vigente"
-          : temTaxa && mesSel > mesCorrente
-            ? "futuro"
-            : null;
-    const rendimentoMes =
-      rendimentoStatus === "consolidado"
-        ? rendimentoGravado!
-        : rendimentoStatus
-          ? rendimentoProjetado
-          : 0;
-    // o rendimento só entra no saldo quando o mês fecha (consolidado).
-    // no vigente/futuro ele é apenas projeção e NÃO soma no saldo exibido.
-    const saldoNoMes =
-      saldoAtualCaixinha(db, c.id, fimISO) + (rendimentoStatus === "consolidado" ? rendimentoMes : 0);
+    // rendimento: manual em mês fechado; projeção no vigente/futuro.
+    const { valor: rendimentoMes, status: rendimentoStatus } = rendimentoDoMes(db, c, mesSel, hojeISO);
+    // saldo exibido: montante + rendimentos creditados. Passado/vigente já
+    // carregam os manuais em saldoAtualCaixinha; futuro acumula as projeções.
+    const saldoNoMes = saldoExibicaoMes(db, c, mesSel, hojeISO);
     // movimento líquido dentro do mês selecionado (aportes/resgates + rendimento
-    // apenas se o mês já fechou: antes disso o rendimento é só projeção)
-    let netNoMes = rendimentoStatus === "consolidado" ? rendimentoMes : 0;
+    // apenas quando manual: antes disso o rendimento é só projeção)
+    let netNoMes = rendimentoStatus === "manual" ? rendimentoMes : 0;
     for (const entry of db.entries) {
       if (entry.tipo !== "economia" || entry.caixinhaId !== c.id) continue;
       for (const oc of occurrencesOf(entry, inicioISO, fimISO)) {
@@ -103,8 +78,8 @@ export default async function CaixinhasPage({
       aporteRecorrente,
       rendimentoMes,
       rendimentoStatus,
-      // só mês fechado pode editar; vigente/futuro são apenas projeção
-      rendimentoEditavel: rendimentoStatus === "consolidado",
+      // só mês fechado pode editar (inclusive quando ainda "pendente")
+      rendimentoEditavel: rendimentoStatus === "manual" || rendimentoStatus === "pendente",
     };
   });
 

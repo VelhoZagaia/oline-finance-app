@@ -2,7 +2,6 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import type { DB, Entry, Recorrencia } from "./types";
 import { TAGS, corTag } from "./data";
-import { consolidarRendimentos, todayISO } from "./calc";
 import { ensureSchema, getClient } from "./turso";
 import { usuarioDaSessao } from "./auth";
 import { UnauthorizedError } from "./errors";
@@ -216,8 +215,6 @@ export async function readDb(): Promise<DB> {
     precisaGravar = true;
   }
 
-  // rendimento dos meses fechados vira valor congelado a cada leitura
-  if (consolidarRendimentos(db, todayISO())) precisaGravar = true;
   if (precisaGravar) await gravarDb(userId, db);
 
   return db;

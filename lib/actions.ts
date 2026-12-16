@@ -459,7 +459,9 @@ export async function createCaixinha(formData: FormData): Promise<void> {
   revalidateAll();
 }
 
-// Ajuste manual do rendimento de um mês já fechado.
+// Ajuste manual do rendimento de um mês já fechado. O valor informado nunca é
+// sobrescrito automaticamente; deixar em branco remove o registro do mês
+// (volta a ficar "pendente" e editável).
 export async function editarRendimento(formData: FormData): Promise<void> {
   const id = String(formData.get("caixinhaId") ?? "").trim();
   const mes = String(formData.get("mes") ?? "").trim();
@@ -467,13 +469,20 @@ export async function editarRendimento(formData: FormData): Promise<void> {
   if (mes >= mesAtual()) return; // vigente/futuro: apenas projeção, sem edição
 
   const valorRaw = String(formData.get("valor") ?? "").trim();
-  const valor = valorRaw ? parseValor(valorRaw) : 0;
-  if (!Number.isFinite(valor) || valor < 0) return;
+  let valor: number | null = null;
+  if (valorRaw) {
+    const parsed = parseValor(valorRaw);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    valor = Math.round(parsed * 100) / 100;
+  }
 
   const db = await readDb();
   const cx = db.caixinhas.find((c) => c.id === id);
   if (!cx) return;
-  cx.rendimentos = { ...(cx.rendimentos ?? {}), [mes]: Math.round(valor * 100) / 100 };
+  const rendimentos = { ...(cx.rendimentos ?? {}) };
+  if (valor === null) delete rendimentos[mes];
+  else rendimentos[mes] = valor;
+  cx.rendimentos = rendimentos;
   await writeDb(db);
   revalidateAll();
 }

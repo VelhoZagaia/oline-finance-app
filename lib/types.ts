@@ -18,9 +18,9 @@ export interface Caixinha {
   valorInicial?: number;
   taxaMensal?: number; // % a.m. (0.5 = 0,5%)
   taxaAnual?: number; // % a.a. equivalente
-  rendimentoInicio?: string; // "YYYY-MM": 1º mês a consolidar
-  // snapshot congelado dos rendimentos já consolidados/editados ("YYYY-MM" -> valor).
-  // A consolidação nunca sobrescreve um mês existente.
+  rendimentoInicio?: string; // "YYYY-MM": 1º mês em que a projeção de rendimento começa
+  // rendimentos reais informados manualmente para meses já fechados
+  // ("YYYY-MM" -> valor). Nunca são recalculados nem sobrescritos automaticamente.
   rendimentos?: Record<string, number>;
 }
 
