@@ -11,9 +11,7 @@ inspirado no Appdobreno
 - Tabela mensal de saldos com lançamento detalhado por dia e tipo (entrada, saída, diário, economia, cartão).
 - Ao abrir a aba, o período inicia e termina no **mês corrente**.
 - Pílula de seleção (`RangePicker`) permite escolher qualquer faixa de meses (início e fim).
-- Janela máxima de 36 meses, contada a partir do fim.
 - Clique em um valor para ver, editar ou excluir os lançamentos do dia (drawer lateral).
-- Resgates de caixinha aparecem na coluna **economias** com o ícone de economia em **vermelho** (o total da coluna é líquido: aportes − resgates).
 
 ### 2. Horizonte de Saldos (`/horizonte`)
 - Projeção diária dos saldos mês a mês, a partir de hoje.
@@ -74,7 +72,7 @@ Toda exclusão usa o mesmo componente (`DeleteButton`): um ícone de lixeira cin
 - Também usado para excluir gastos variáveis, tags, caixinhas e para limpar o banco.
 
 ### 8. Outros
-- `/hoje` — resumo do dia corrente com saldo acumulado e movimentos.
+- `/hoje` — direciona para pagina saldos com o scroll focado no dia corrente.
 - `/tags` — agrupamento por tags, com CRUD de tags (cor própria) e movimentos do mês.
 - `/menu/entradas` — lista de todos os lançamentos, com **editar** e exclusão.
 - `/menu/perfil` — edição de perfil (nome, bio, objetivos, avatar).
@@ -95,7 +93,7 @@ Toda exclusão usa o mesmo componente (`DeleteButton`): um ícone de lixeira cin
 - A senha é guardada com hash **scrypt** (sal aleatório); a sessão fica num cookie `httpOnly` e no banco (tabela `sessions`).
 - Todas as páginas e Server Actions exigem sessão válida; quem não está logado é redirecionado para `/login`.
 - A rota `/api/horizonte` responde **401** sem sessão.
-- **sair** fica na sidebar e no menu.
+- **sair** fica no menu.
 
 ## Banco de dados (Turso)
 
@@ -161,7 +159,7 @@ app/
   (app)/           -> tudo daqui exige login (layout protegido)
     saldos/        -> página de saldos mensais
     horizonte/     -> página de projeção futura (slider 1-600 meses)
-    hoje/          -> resumo do dia
+    hoje/          -> move para tabela saldos com foco no dia vigente
     totais/        -> resumo do mês (indicadores, movimentações e previsão)
     caixinhas/     -> caixinhas (aportes/resgates, metas e saldos)
     tags/          -> lançamentos por tag
