@@ -1,4 +1,9 @@
 # finance-app
+<img width="1337" height="736" alt="image" src="https://github.com/user-attachments/assets/b05b6254-a6d4-4fab-9074-7c50174e87f2" />
+<img width="1375" height="704" alt="image" src="https://github.com/user-attachments/assets/976cad25-3a9f-4cf2-a12a-ec692fcec367" />
+<img width="495" height="691" alt="image" src="https://github.com/user-attachments/assets/ba116ed5-06b4-4412-aef9-94e12a7de07d" />
+
+
 
 **Versão 0.5**
 
