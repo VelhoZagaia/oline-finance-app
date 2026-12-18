@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { createEntry, updateEntry } from "@/lib/actions";
 import { brl, brlPlain } from "@/lib/data";
 import TipoIcon from "./TipoIcon";
@@ -48,6 +49,17 @@ function IconeLinha({ children }: { children: React.ReactNode }) {
   return <div className="modal-row-icon">{children}</div>;
 }
 
+// Desabilita o envio enquanto a action está em andamento, evitando duplicar
+// o lançamento quando o usuário clica mais de uma vez.
+function SubmitButton({ edit, bloqueado }: { edit?: EditCard; bloqueado: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="modal-submit" disabled={bloqueado || pending}>
+      {pending ? (edit ? "salvando…" : "adicionando…") : edit ? "salvar" : "adicionar"}
+    </button>
+  );
+}
+
 const svgProps = {
   width: 20,
   height: 20,
@@ -83,6 +95,8 @@ export default function AddModal({
   const [sentido, setSentido] = useState<SentidoEconomia>(edit?.sentido ?? prefill?.sentido ?? "aporte");
   const [fimTipo, setFimTipo] = useState<FimRecorrencia["tipo"]>(rec?.fim.tipo ?? "infinita");
   const [valorRaw, setValorRaw] = useState(edit ? brlPlain(edit.valor) : "");
+  // trava de reentrada: um clique duplo não deve chamar a action duas vezes
+  const enviando = useRef(false);
 
   // resgate: valida contra o saldo disponível no cliente (o servidor valida de novo)
   const disponivel = prefill?.saldoDisponivel;
@@ -121,9 +135,15 @@ export default function AddModal({
         <form
           className="modal-body"
           action={async (fd) => {
-            if (edit) await updateEntry(fd);
-            else await createEntry(fd);
-            onFechar();
+            if (enviando.current) return;
+            enviando.current = true;
+            try {
+              if (edit) await updateEntry(fd);
+              else await createEntry(fd);
+              onFechar();
+            } finally {
+              enviando.current = false;
+            }
           }}
         >
           {edit && <input type="hidden" name="id" value={edit.id} />}
@@ -419,9 +439,7 @@ export default function AddModal({
             </div>
           </div>
 
-          <button type="submit" className="modal-submit" disabled={resgateExcede}>
-            {edit ? "salvar" : "adicionar"}
-          </button>
+          <SubmitButton edit={edit} bloqueado={resgateExcede} />
         </form>
       </div>
     </div>
